@@ -1,5 +1,6 @@
 import sys
 import asyncio
+import json
 from playwright.async_api import async_playwright
 from bs4 import BeautifulSoup
 
@@ -83,11 +84,6 @@ async def fetch_html(url: str) -> str:
             # Get the HTML content after clicking
             html_content = await page.content()
             
-            # Save HTML content to test.html for studying
-            with open('test.html', 'w', encoding='utf-8') as f:
-                f.write(html_content)
-            print("HTML content saved to test.html", file=sys.stderr)
-            
             await context.close()
             return html_content
 
@@ -99,14 +95,41 @@ async def fetch_html(url: str) -> str:
 
 
 def obtain_menu_data(html):
-    print('Building')
+    soup = BeautifulSoup(html, 'html.parser')
+    
+    # Find all elements with class horizontal-menu-item__content
+    menu_items = soup.find_all(class_='horizontal-menu-item__content')
+    
+    menu_data = []
+    
+    for item in menu_items:
+        # Find anchor element with classes that include link and link--primary
+        anchor = item.find('a', class_=['link', 'link--primary'])
+        
+        # Find .feature-link__label element
+        label_element = item.find(class_='feature-link__label')
+        
+        if anchor and label_element:
+            href = anchor.get('href')
+            name = label_element.get_text(strip=True)
+            
+            if href and name:
+                menu_data.append({
+                    'link': href,
+                    'name': name
+                })
+    
+    # Save JSON data
+    with open('menu-data.json', 'w', encoding='utf-8') as f:
+        json.dump(menu_data, f, indent=2, ensure_ascii=False)
+    
+    print(f"Extracted {len(menu_data)} menu items and saved to menu-data.json", file=sys.stderr)  
 
 
 async def main():
     try:
         html = await fetch_html("https://www.decathlon.co.uk/")
         obtain_menu_data(html)
-        print(html)
     except Exception as e:
         print(f"Failed to fetch HTML: {str(e)}", file=sys.stderr)
         sys.exit(1)
