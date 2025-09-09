@@ -1,6 +1,7 @@
 import sys
 import asyncio
 from playwright.async_api import async_playwright
+from bs4 import BeautifulSoup
 
 
 async def fetch_html(url: str) -> str:
@@ -69,8 +70,23 @@ async def fetch_html(url: str) -> str:
             except Exception:
                 print("No cookie banner found or failed to accept", file=sys.stderr)
 
-            # Get the HTML content
+            # Find and click the first button.horizontal-menu-item__trigger element
+            try:
+                await page.wait_for_selector('button.horizontal-menu-item__trigger', timeout=10000)
+                first_menu_trigger = page.locator('button.horizontal-menu-item__trigger').first
+                await first_menu_trigger.click()
+                print("Clicked first horizontal menu item trigger", file=sys.stderr)
+                await page.wait_for_timeout(2000)  # Wait for any animations or content loading
+            except Exception as e:
+                print(f"Failed to find or click horizontal menu trigger: {str(e)}", file=sys.stderr)
+
+            # Get the HTML content after clicking
             html_content = await page.content()
+            
+            # Save HTML content to test.html for studying
+            with open('test.html', 'w', encoding='utf-8') as f:
+                f.write(html_content)
+            print("HTML content saved to test.html", file=sys.stderr)
             
             await context.close()
             return html_content
@@ -82,9 +98,14 @@ async def fetch_html(url: str) -> str:
             await browser.close()
 
 
+def obtain_menu_data(html):
+    print('Building')
+
+
 async def main():
     try:
         html = await fetch_html("https://www.decathlon.co.uk/")
+        obtain_menu_data(html)
         print(html)
     except Exception as e:
         print(f"Failed to fetch HTML: {str(e)}", file=sys.stderr)
