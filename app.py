@@ -114,9 +114,55 @@ def obtain_menu_data(html):
             name = label_element.get_text(strip=True)
             
             if href and name:
+                dropdown_menu = item.find(class_='horizontal-menu-section__wrapper')
+                dropdown_lists = dropdown_menu.findAll(class_='horizontal-menu-link-list')
+                children = []
+
+                for dropdown_item in dropdown_lists:
+                    column_title = dropdown_item.find('a', class_='horizontal-menu-link horizontal-menu-link--primary')
+
+                    if column_title:
+                        column_title_anchor = column_title.get('href')
+                        column_text = column_title.find(class_='horizontal-menu-link__label')
+
+                        if column_text:
+                            column_name = column_text.get_text(strip=True)
+
+                            sub_column_items = dropdown_item.findAll('a', class_='horizontal-menu-link horizontal-menu-link--secondary')
+
+                            subchildren = []
+
+                            for subcol in sub_column_items:
+                                colanchor = subcol.get('href')
+                                coltext = subcol.find(class_='horizontal-menu-link__label')
+
+                                if coltext:
+                                    colname = coltext.get_text(strip=True)
+
+                                    has_icon_right = subcol.find(class_='horizontal-menu-link__icon-right')
+
+                                    if has_icon_right:
+                                        subchildren.append({
+                                            'link': colanchor,
+                                            'name': colname,
+                                            'isViewAll': True
+                                        })
+                                    else: 
+                                        subchildren.append({
+                                            'link': colanchor,
+                                            'name': colname
+                                        })
+
+                            children.append({
+                                'link': column_title_anchor,
+                                'name': column_name,
+                                'children': subchildren
+                            })
+
                 menu_data.append({
                     'link': href,
-                    'name': name
+                    'name': name,
+                    'children': children
                 })
     
     # Save JSON data
