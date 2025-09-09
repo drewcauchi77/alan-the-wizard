@@ -9,14 +9,14 @@ async def fetch_html(url: str) -> str:
     # Sets the headers expected by the site
     context_options = {
         'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
-        'locale': 'en-GB', # To change locale as needed
+        'locale': 'en-GB', # TO CHANGE
         'timezone_id': 'Europe/Brussels',
         'viewport': {'width': 1366, 'height': 768},
         'device_scale_factor': 1,
         'has_touch': False,
         'java_script_enabled': True,
         'extra_http_headers': {
-            'Accept-Language': 'en-GB,nl;q=0.9,en;q=0.8,fr;q=0.7', # To change language as needed
+            'Accept-Language': 'en-GB,nl;q=0.9,en;q=0.8,fr;q=0.7', # TO CHANGE
             'Upgrade-Insecure-Requests': '1',
         },
     }
@@ -40,7 +40,7 @@ async def fetch_html(url: str) -> str:
                 {
                     'name': 'ecom_user_id',
                     'value': 'revamp',
-                    'domain': 'www.decathlon.co.uk', # To change as needed
+                    'domain': 'www.decathlon.co.uk', # TO CHANGE
                     'path': '/',
                 }
             ])
@@ -159,32 +159,64 @@ def obtain_menu_data(html):
                                 'children': sub_children
                             })
 
+                if href == '/brands': # TO CHANGE
+                    brand_items = []
+                    brand_cards = menu_section_wrapper.findAll('a', class_='brand-link-card')
+
+                    for brand_card in brand_cards:
+                        brand_link = brand_card.get('href')
+                        brand_title = brand_card.find(class_='vp-subtitle-m')
+                        brand_subtitle = brand_card.find(class_='brand-link-card__subtitle')
+
+                        if brand_title and brand_link and brand_subtitle:
+                            brand_image = brand_card.find('img')
+                            brand_title_text = brand_title.get_text(strip=True)
+                            brand_subtitle_text = brand_subtitle.get_text(strip=True)
+                            
+                            brand_data = {
+                                'link': brand_link,
+                                'title': brand_title_text,
+                                'subtitle': brand_subtitle_text
+                            }
+                            
+                            if brand_image:
+                                brand_image_src = brand_image.get('src')
+                                brand_data['image'] = brand_image_src
+
+                            brand_items.append(brand_data)
+
+                    main_children.append({
+                        'cards': brand_items
+                    })
+
                 second_menu_wrapper = item.findAll(class_='horizontal-menu-section__wrapper')[1]
                 
-                # Check if this wrapper contains a thematic link (single column layout)
-                thematic_link = second_menu_wrapper.find('a', class_='thematic-link-card')
+                # Check if this wrapper contains thematic links (single column layout)
+                thematic_links = second_menu_wrapper.findAll('a', class_='thematic-link-card')
                 
-                if thematic_link:
-                    # Handle thematic link case
+                if thematic_links:
+                    # Handle multiple thematic links case
                     final_column_items = []
-                    final_secondary_href = thematic_link.get('href')
-                    final_secondary_label = thematic_link.find(class_='vp-subtitle-m')
-                    final_image = thematic_link.find('img')
+                    
+                    for thematic_link in thematic_links:
+                        thematic_href = thematic_link.get('href')
+                        thematic_label = thematic_link.find(class_='vp-subtitle-m')
+                        thematic_image = thematic_link.find('img')
 
-                    if final_image and final_secondary_label:
-                        final_secondary_name = final_secondary_label.get_text(strip=True)
-                        final_image_src = final_image.get('src')
-                
-                        final_column_items.append({
-                            'link': final_secondary_href,
-                            'name': final_secondary_name,
-                            'image': final_image_src
-                        })
+                        if thematic_image and thematic_label:
+                            thematic_name = thematic_label.get_text(strip=True)
+                            thematic_image_src = thematic_image.get('src')
+                    
+                            final_column_items.append({
+                                'link': thematic_href,
+                                'name': thematic_name,
+                                'image': thematic_image_src
+                            })
                         
-                        main_children.append({
-                            'isFinal': True,
-                            'children': final_column_items
-                        })
+                    main_children.append({
+                        'isFinal': True,
+                        'children': final_column_items
+                    })
                 else:
                     # Handle regular menu list case
                     second_menu_list = second_menu_wrapper.find(class_='horizontal-menu-link-list')
@@ -234,11 +266,19 @@ def obtain_menu_data(html):
                             'children': final_column_items
                         })
 
-                menu_data.append({
-                    'link': href,
-                    'name': name,
-                    'children': main_children
-                })
+                if href == '/brands': # TO CHANGE
+                    menu_data.append({
+                        'isBrands': True,
+                        'link': href,
+                        'name': name,
+                        'children': main_children
+                    })
+                else:
+                    menu_data.append({
+                        'link': href,
+                        'name': name,
+                        'children': main_children
+                    })
     
     # Save JSON data
     with open('menu-data.json', 'w', encoding='utf-8') as f:
@@ -249,7 +289,7 @@ def obtain_menu_data(html):
 
 async def main():
     try:
-        html = await fetch_html("https://www.decathlon.co.uk/")
+        html = await fetch_html("https://www.decathlon.co.uk/") # TO CHANGE
         obtain_menu_data(html)
     except Exception as e:
         print(f"Failed to fetch HTML: {str(e)}", file=sys.stderr)
