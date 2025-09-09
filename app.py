@@ -114,55 +114,103 @@ def obtain_menu_data(html):
             name = label_element.get_text(strip=True)
             
             if href and name:
-                dropdown_menu = item.find(class_='horizontal-menu-section__wrapper')
-                dropdown_lists = dropdown_menu.findAll(class_='horizontal-menu-link-list')
-                children = []
+                menu_section_wrapper = item.find(class_='horizontal-menu-section__wrapper')
+                menu_link_lists = menu_section_wrapper.findAll(class_='horizontal-menu-link-list')
+                main_children = []
 
-                for dropdown_item in dropdown_lists:
-                    column_title = dropdown_item.find('a', class_='horizontal-menu-link horizontal-menu-link--primary')
+                for link_list in menu_link_lists:
+                    primary_link = link_list.find('a', class_='horizontal-menu-link horizontal-menu-link--primary')
 
-                    if column_title:
-                        column_title_anchor = column_title.get('href')
-                        column_text = column_title.find(class_='horizontal-menu-link__label')
+                    if primary_link:
+                        primary_href = primary_link.get('href')
+                        primary_label_element = primary_link.find(class_='horizontal-menu-link__label')
 
-                        if column_text:
-                            column_name = column_text.get_text(strip=True)
+                        if primary_label_element:
+                            primary_name = primary_label_element.get_text(strip=True)
 
-                            sub_column_items = dropdown_item.findAll('a', class_='horizontal-menu-link horizontal-menu-link--secondary')
+                            secondary_links = link_list.findAll('a', class_='horizontal-menu-link horizontal-menu-link--secondary')
 
-                            subchildren = []
+                            sub_children = []
 
-                            for subcol in sub_column_items:
-                                colanchor = subcol.get('href')
-                                coltext = subcol.find(class_='horizontal-menu-link__label')
+                            for secondary_link in secondary_links:
+                                secondary_href = secondary_link.get('href')
+                                secondary_label_element = secondary_link.find(class_='horizontal-menu-link__label')
 
-                                if coltext:
-                                    colname = coltext.get_text(strip=True)
+                                if secondary_label_element:
+                                    secondary_name = secondary_label_element.get_text(strip=True)
 
-                                    has_icon_right = subcol.find(class_='horizontal-menu-link__icon-right')
+                                    has_icon_right = secondary_link.find(class_='horizontal-menu-link__icon-right')
 
                                     if has_icon_right:
-                                        subchildren.append({
-                                            'link': colanchor,
-                                            'name': colname,
+                                        sub_children.append({
+                                            'link': secondary_href,
+                                            'name': secondary_name,
                                             'isViewAll': True
                                         })
                                     else: 
-                                        subchildren.append({
-                                            'link': colanchor,
-                                            'name': colname
+                                        sub_children.append({
+                                            'link': secondary_href,
+                                            'name': secondary_name
                                         })
 
-                            children.append({
-                                'link': column_title_anchor,
-                                'name': column_name,
-                                'children': subchildren
+                            main_children.append({
+                                'link': primary_href,
+                                'name': primary_name,
+                                'children': sub_children
                             })
+
+                second_wrapper = item.findAll(class_='horizontal-menu-section__wrapper')[1]
+                second_lists = second_wrapper.find(class_='horizontal-menu-link-list')
+
+                if second_lists:
+                    primary_link = second_lists.findAll('a', class_='horizontal-menu-link horizontal-menu-link--primary')
+
+                    finalColumn = []
+
+                    for primary in primary_link:
+                        primary_href = primary.get('href')
+                        primary_label_element = primary.find(class_='horizontal-menu-link__label')
+
+                        if primary_label_element:
+                            primary_name = primary_label_element.get_text(strip=True)
+
+                            finalColumn.append({
+                                'link': primary_href,
+                                'name': primary_name
+                            })
+
+                    duda_link = second_lists.find('a', class_='horizontal-menu-link horizontal-menu-link--secondary')
+
+                    if duda_link:
+                        duda_href = duda_link.get('href')
+                        duda_label_element = duda_link.find(class_='horizontal-menu-link__label')
+
+                        if duda_label_element:
+                            duda_name = duda_label_element.get_text(strip=True)
+
+                            has_icon_right = duda_link.find(class_='horizontal-menu-link__icon-right')
+
+                            if has_icon_right:
+                                finalColumn.append({
+                                    'link': duda_href,
+                                    'name': duda_name,
+                                    'isViewAll': True
+                                })
+                            else: 
+                                sub_children.append({
+                                    'link': duda_href,
+                                    'name': duda_name
+                                })
+                    
+                    main_children.append({
+                        'isFinal': True,
+                        'children': finalColumn
+                    })
 
                 menu_data.append({
                     'link': href,
                     'name': name,
-                    'children': children
+                    'children': main_children
                 })
     
     # Save JSON data
