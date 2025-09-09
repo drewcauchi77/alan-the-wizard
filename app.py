@@ -160,67 +160,79 @@ def obtain_menu_data(html):
                             })
 
                 second_menu_wrapper = item.findAll(class_='horizontal-menu-section__wrapper')[1]
-                second_menu_list = second_menu_wrapper.find(class_='horizontal-menu-link-list')
-
-                if second_menu_list:
-                    final_primary_links = second_menu_list.findAll('a', class_='horizontal-menu-link horizontal-menu-link--primary')
-
+                
+                # Check if this wrapper contains a thematic link (single column layout)
+                thematic_link = second_menu_wrapper.find('a', class_='thematic-link-card')
+                
+                if thematic_link:
+                    # Handle thematic link case
                     final_column_items = []
+                    final_secondary_href = thematic_link.get('href')
+                    final_secondary_label = thematic_link.find(class_='vp-subtitle-m')
+                    final_image = thematic_link.find('img')
 
-                    for final_primary_link in final_primary_links:
-                        final_primary_href = final_primary_link.get('href')
-                        final_primary_label = final_primary_link.find(class_='horizontal-menu-link__label')
-
-                        if final_primary_label:
-                            final_primary_name = final_primary_label.get_text(strip=True)
-
-                            final_column_items.append({
-                                'link': final_primary_href,
-                                'name': final_primary_name
-                            })
-
-                    final_secondary_link = second_menu_list.find('a', class_='horizontal-menu-link horizontal-menu-link--secondary')
-                    thematic_link = second_menu_list.find('a', class_='thematic-link-card')
-
-                    if thematic_link:
-                        final_secondary_href = thematic_link.get('href')
-                        final_secondary_label = thematic_link.find(class_='vp-subtitle-m')
-                        final_image = thematic_link.find('img')
-
-                        if final_image and final_secondary_label:
-                            final_secondary_name = final_secondary_label.get_text(strip=True)
-                            final_image_src = final_image.get('src')
+                    if final_image and final_secondary_label:
+                        final_secondary_name = final_secondary_label.get_text(strip=True)
+                        final_image_src = final_image.get('src')
+                
+                        final_column_items.append({
+                            'link': final_secondary_href,
+                            'name': final_secondary_name,
+                            'image': final_image_src
+                        })
+                        
+                        main_children.append({
+                            'isFinal': True,
+                            'children': final_column_items
+                        })
+                else:
+                    # Handle regular menu list case
+                    second_menu_list = second_menu_wrapper.find(class_='horizontal-menu-link-list')
                     
-                            final_column_items.append({
-                                'link': final_secondary_href,
-                                'name': final_secondary_name,
-                                'image': final_image_src
-                            })
-                    elif final_secondary_link:
-                        final_secondary_href = final_secondary_link.get('href')
-                        final_secondary_label = final_secondary_link.find(class_='horizontal-menu-link__label')
+                    if second_menu_list:
+                        final_primary_links = second_menu_list.findAll('a', class_='horizontal-menu-link horizontal-menu-link--primary')
 
-                        if final_secondary_label:
-                            final_secondary_name = final_secondary_label.get_text(strip=True)
+                        final_column_items = []
 
-                            has_icon_right = final_secondary_link.find(class_='horizontal-menu-link__icon-right')
+                        for final_primary_link in final_primary_links:
+                            final_primary_href = final_primary_link.get('href')
+                            final_primary_label = final_primary_link.find(class_='horizontal-menu-link__label')
 
-                            if has_icon_right:
+                            if final_primary_label:
+                                final_primary_name = final_primary_label.get_text(strip=True)
+
                                 final_column_items.append({
-                                    'link': final_secondary_href,
-                                    'name': final_secondary_name,
-                                    'isViewAll': True
+                                    'link': final_primary_href,
+                                    'name': final_primary_name
                                 })
-                            else: 
-                                final_column_items.append({
-                                    'link': final_secondary_href,
-                                    'name': final_secondary_name
-                                })
-                    
-                    main_children.append({
-                        'isFinal': True,
-                        'children': final_column_items
-                    })
+
+                        final_secondary_link = second_menu_list.find('a', class_='horizontal-menu-link horizontal-menu-link--secondary')
+
+                        if final_secondary_link:
+                            final_secondary_href = final_secondary_link.get('href')
+                            final_secondary_label = final_secondary_link.find(class_='horizontal-menu-link__label')
+
+                            if final_secondary_label:
+                                final_secondary_name = final_secondary_label.get_text(strip=True)
+
+                                has_icon_right = final_secondary_link.find(class_='horizontal-menu-link__icon-right')
+
+                                if has_icon_right:
+                                    final_column_items.append({
+                                        'link': final_secondary_href,
+                                        'name': final_secondary_name,
+                                        'isViewAll': True
+                                    })
+                                else: 
+                                    final_column_items.append({
+                                        'link': final_secondary_href,
+                                        'name': final_secondary_name
+                                    })
+                        
+                        main_children.append({
+                            'isFinal': True,
+                            'children': final_column_items
+                        })
 
                 menu_data.append({
                     'link': href,
